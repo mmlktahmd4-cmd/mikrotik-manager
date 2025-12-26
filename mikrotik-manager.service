@@ -1,0 +1,23 @@
+[Unit]
+Description=MikroTik Manager Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/mikrotik-manager
+Environment="PATH=/var/www/mikrotik-manager/venv/bin"
+Environment="SECRET_KEY=your-secret-key-change-this-in-production"
+ExecStart=/var/www/mikrotik-manager/venv/bin/python /var/www/mikrotik-manager/app.py
+Restart=always
+RestartSec=10
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+
+

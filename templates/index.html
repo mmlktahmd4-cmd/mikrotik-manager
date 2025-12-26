@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MikroTik Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .add-router-form {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        .routers-list {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .router-card {
+            background: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .router-info h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .router-info p {
+            color: #666;
+            margin: 5px 0;
+        }
+        
+        .router-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-status {
+            background: #28a745;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .btn-delete {
+            background: #dc3545;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .status-info {
+            background: #e7f3ff;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .status-info.show {
+            display: block;
+        }
+        
+        .status-info h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .status-info p {
+            margin: 5px 0;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 MikroTik Manager</h1>
+        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-bottom: 20px; text-align: center; color: #856404;">
+            <strong>💡 يمكنك الوصول من أي جهاز على نفس الشبكة!</strong><br>
+            <span id="networkUrl" style="font-size: 14px; margin-top: 5px; display: block;"></span>
+        </div>
+        
+        <div class="add-router-form">
+            <h2 style="margin-bottom: 20px; color: #333;">إضافة راوتر MikroTik جديد</h2>
+            <form id="addRouterForm">
+                <div class="form-group">
+                    <label>اسم الراوتر:</label>
+                    <input type="text" name="name" required placeholder="مثال: Router-1">
+                </div>
+                <div class="form-group">
+                    <label>IP Address:</label>
+                    <input type="text" name="ip_address" required placeholder="192.168.1.1">
+                </div>
+                <div class="form-group">
+                    <label>Port (SSH):</label>
+                    <input type="number" name="port" value="22" required>
+                </div>
+                <div class="form-group">
+                    <label>Username:</label>
+                    <input type="text" name="username" required placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" name="password" required>
+                </div>
+                <button type="submit">➕ إضافة راوتر</button>
+            </form>
+        </div>
+        
+        <div class="routers-list">
+            <h2 style="margin-bottom: 20px; color: #333;">قائمة الراوترات</h2>
+            <div id="routersList">
+                <!-- Routers will be loaded here -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Show network URL
+        window.addEventListener('load', function() {
+            const hostname = window.location.hostname;
+            if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
+                document.getElementById('networkUrl').textContent = `🌐 Network URL: http://${hostname}:5000`;
+            } else {
+                // Try to get local IP
+                fetch('/api/network-info')
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.local_ip) {
+                            document.getElementById('networkUrl').textContent = `🌐 Network URL: http://${data.local_ip}:5000`;
+                        }
+                    })
+                    .catch(() => {});
+            }
+        });
+        
+        // Load routers on page load
+        loadRouters();
+        
+        // Add router form
+        document.getElementById('addRouterForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            data.port = parseInt(data.port);
+            
+            try {
+                const response = await fetch('/api/routers', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    alert('✅ تم إضافة الراوتر بنجاح!');
+                    this.reset();
+                    loadRouters();
+                } else {
+                    alert('❌ خطأ: ' + (result.error || 'فشل الإضافة'));
+                }
+            } catch (error) {
+                alert('❌ خطأ في الاتصال: ' + error.message);
+            }
+        });
+        
+        // Load routers
+        async function loadRouters() {
+            try {
+                const response = await fetch('/api/routers');
+                const routers = await response.json();
+                
+                const list = document.getElementById('routersList');
+                list.innerHTML = '';
+                
+                if (routers.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">لا توجد راوترات مضافة</p>';
+                    return;
+                }
+                
+                routers.forEach(router => {
+                    const card = document.createElement('div');
+                    card.className = 'router-card';
+                    card.innerHTML = `
+                        <div class="router-info">
+                            <h3>${router.name}</h3>
+                            <p><strong>IP:</strong> ${router.ip_address}:${router.port}</p>
+                            <p><strong>Username:</strong> ${router.username}</p>
+                            <div class="status-info" id="status-${router.id}"></div>
+                        </div>
+                        <div class="router-actions">
+                            <button class="btn-status" onclick="checkStatus(${router.id})">فحص الحالة</button>
+                            <button class="btn-delete" onclick="deleteRouter(${router.id})">حذف</button>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading routers:', error);
+            }
+        }
+        
+        // Check router status
+        async function checkStatus(routerId) {
+            const statusDiv = document.getElementById(`status-${routerId}`);
+            statusDiv.innerHTML = '<p>جاري الفحص...</p>';
+            statusDiv.classList.add('show');
+            
+            try {
+                const response = await fetch(`/api/routers/${routerId}/status`);
+                const status = await response.json();
+                
+                if (response.ok && !status.error) {
+                    statusDiv.innerHTML = `
+                        <h4>✅ الحالة:</h4>
+                        <p><strong>CPU:</strong> ${status.cpu}%</p>
+                        <p><strong>RAM:</strong> ${status.ram_percent}%</p>
+                        <p><strong>Uptime:</strong> ${status.uptime}</p>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `<p style="color: red;">❌ خطأ: ${status.error || 'فشل الاتصال'}</p>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: red;">❌ خطأ: ${error.message}</p>`;
+            }
+        }
+        
+        // Delete router
+        async function deleteRouter(routerId) {
+            if (!confirm('هل أنت متأكد من حذف هذا الراوتر؟')) return;
+            
+            try {
+                const response = await fetch(`/api/routers/${routerId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('✅ تم حذف الراوتر');
+                    loadRouters();
+                } else {
+                    alert('❌ فشل الحذف');
+                }
+            } catch (error) {
+                alert('❌ خطأ: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+

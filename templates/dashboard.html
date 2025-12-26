@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MikroTik Manager - لوحة التحكم</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-network-wired"></i> MikroTik Manager</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="javascript:void(0)" class="nav-item active" data-section="overview">
+                    <i class="fas fa-home"></i> <span>نظرة عامة</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="routers">
+                    <i class="fas fa-server"></i> <span>الراوترات</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="hotspot">
+                    <i class="fas fa-wifi"></i> <span>Hotspot</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="pppoe">
+                    <i class="fas fa-ethernet"></i> <span>PPPoE</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="profiles">
+                    <i class="fas fa-tachometer-alt"></i> <span>السرعات</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="queues">
+                    <i class="fas fa-stream"></i> <span>Queues</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="traffic">
+                    <i class="fas fa-chart-line"></i> <span>الترافيك</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="terminal">
+                    <i class="fas fa-terminal"></i> <span>Terminal</span>
+                </a>
+                <a href="javascript:void(0)" class="nav-item" data-section="logs">
+                    <i class="fas fa-history"></i> <span>السجلات</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <i class="fas fa-server"></i>
+                    <span>MikroTik Manager</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 id="pageTitle">نظرة عامة</h1>
+                <div class="top-bar-actions">
+                    <select id="routerSelector" class="router-selector">
+                        <option value="">اختر راوتر</option>
+                    </select>
+                    <button class="btn-refresh" id="btnRefresh">
+                        <i class="fas fa-sync-alt"></i> تحديث
+                    </button>
+                </div>
+            </header>
+
+            <!-- Overview Section -->
+            <section id="overview" class="content-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-server"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalRouters">0</h3>
+                            <p>إجمالي الراوترات</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-wifi"></i></div>
+                        <div class="stat-info">
+                            <h3 id="activeHotspot">0</h3>
+                            <p>Hotspot نشط</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-ethernet"></i></div>
+                        <div class="stat-info">
+                            <h3 id="activePPPoE">0</h3>
+                            <p>PPPoE نشط</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                        <div class="stat-info">
+                            <h3 id="totalTraffic">0 B</h3>
+                            <p>إجمالي الترافيك</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="router-status-grid" id="routerStatusGrid">
+                    <!-- Router status cards will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Routers Section -->
+            <section id="routers" class="content-section">
+                <div class="section-header">
+                    <h2>إدارة الراوترات</h2>
+                    <button class="btn-primary" id="btnAddRouter">
+                        <i class="fas fa-plus"></i> إضافة راوتر
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>الاسم</th>
+                                <th>IP Address</th>
+                                <th>Port</th>
+                                <th>Username</th>
+                                <th>الوصف</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="routersTableBody">
+                            <!-- Routers will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Hotspot Section -->
+            <section id="hotspot" class="content-section">
+                <div class="section-header">
+                    <h2>إدارة Hotspot</h2>
+                    <div>
+                        <button class="btn-secondary" id="btnHotspotActive">
+                            <i class="fas fa-users"></i> المستخدمون النشطون
+                        </button>
+                        <button class="btn-primary" id="btnAddHotspot">
+                            <i class="fas fa-plus"></i> إضافة مستخدم
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>اسم المستخدم</th>
+                                <th>Profile</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hotspotTableBody">
+                            <!-- Hotspot users will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PPPoE Section -->
+            <section id="pppoe" class="content-section">
+                <div class="section-header">
+                    <h2>إدارة PPPoE</h2>
+                    <div>
+                        <button class="btn-secondary" id="btnPPPoEActive">
+                            <i class="fas fa-plug"></i> الاتصالات النشطة
+                        </button>
+                        <button class="btn-primary" id="btnAddPPPoE">
+                            <i class="fas fa-plus"></i> إضافة حساب
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>اسم المستخدم</th>
+                                <th>Profile</th>
+                                <th>Service</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pppoeTableBody">
+                            <!-- PPPoE accounts will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Profiles Section -->
+            <section id="profiles" class="content-section">
+                <div class="section-header">
+                    <h2>إدارة Profiles</h2>
+                    <button class="btn-primary" id="btnAddProfile">
+                        <i class="fas fa-plus"></i> إضافة Profile
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>الاسم</th>
+                                <th>Rate Limit</th>
+                                <th>Local Address</th>
+                                <th>Remote Address</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profilesTableBody">
+                            <!-- Profiles will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Queues Section -->
+            <section id="queues" class="content-section">
+                <div class="tabs">
+                    <button class="tab-btn active" id="btnQueueSimple">Simple Queue</button>
+                    <button class="tab-btn" id="btnQueueTree">Queue Tree</button>
+                </div>
+                <div id="simpleQueueSection" class="queue-section">
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>الاسم</th>
+                                    <th>Target</th>
+                                    <th>Max Limit</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="simpleQueueTableBody">
+                                <!-- Simple queues will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="treeQueueSection" class="queue-section" style="display: none;">
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>الاسم</th>
+                                    <th>Parent</th>
+                                    <th>Packet Mark</th>
+                                    <th>Limit At</th>
+                                    <th>Max Limit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="treeQueueTableBody">
+                                <!-- Queue tree will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Traffic Section -->
+            <section id="traffic" class="content-section">
+                <h2>مراقبة الترافيك المباشر</h2>
+                <div class="traffic-stats">
+                    <div class="traffic-card">
+                        <h3>إجمالي RX</h3>
+                        <p id="totalRx">0 B</p>
+                    </div>
+                    <div class="traffic-card">
+                        <h3>إجمالي TX</h3>
+                        <p id="totalTx">0 B</p>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Interface</th>
+                                <th>RX Bytes</th>
+                                <th>TX Bytes</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trafficTableBody">
+                            <!-- Traffic data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Terminal Section -->
+            <section id="terminal" class="content-section">
+                <h2>Terminal - تنفيذ الأوامر</h2>
+                <div class="terminal-container">
+                    <div class="terminal-output" id="terminalOutput">
+                        <div class="terminal-line">MikroTik Terminal - Type commands below</div>
+                        <div class="terminal-line">Dangerous commands are blocked for security</div>
+                    </div>
+                    <div class="terminal-input-container">
+                        <input type="text" id="terminalInput" class="terminal-input" 
+                               placeholder="Enter MikroTik command..." 
+                               onkeypress="handleTerminalKeyPress(event)">
+                        <button class="btn-primary" id="btnExecuteTerminal">
+                            <i class="fas fa-play"></i> تنفيذ
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Logs Section -->
+            <section id="logs" class="content-section">
+                <div class="section-header">
+                    <h2>سجل العمليات</h2>
+                    <select id="logRouterFilter" class="router-selector" onchange="loadLogs()">
+                        <option value="">جميع الراوترات</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>الراوتر</th>
+                                <th>المستخدم</th>
+                                <th>نوع العملية</th>
+                                <th>التفاصيل</th>
+                                <th>الأمر</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody">
+                            <!-- Logs will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalTitle">Modal Title</h3>
+                <button class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Modal content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/fix-buttons.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/button-fix.js') }}"></script>
+</body>
+</html>
+
+
